@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Studio - Editorial Reader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <script src="https://unpkg.com/splitting@1.0.6/dist/splitting.js"></script>
+    <link href="https://unpkg.com/splitting@1.0.6/dist/splitting.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-white: #FFFFFF;
+            --rich-black: #1A1A1A;
+            --medium-gray: #6B7280;
+            --light-gray: #F3F4F6;
+            --charcoal: #374151;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--primary-white);
+            color: var(--rich-black);
+            line-height: 1.6;
+        }
+        
+        .serif-font {
+            font-family: 'Crimson Text', serif;
+        }
+        
+        .voice-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .voice-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .voice-card.selected {
+            border-color: var(--rich-black);
+            background-color: #F9FAFB;
+        }
+        
+        .waveform {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 60px;
+            gap: 2px;
+        }
+        
+        .waveform-bar {
+            width: 3px;
+            background: var(--medium-gray);
+            border-radius: 2px;
+            animation: waveform 1.5s ease-in-out infinite;
+        }
+        
+        .waveform-bar:nth-child(1) { height: 20px; animation-delay: 0s; }
+        .waveform-bar:nth-child(2) { height: 35px; animation-delay: 0.1s; }
+        .waveform-bar:nth-child(3) { height: 45px; animation-delay: 0.2s; }
+        .waveform-bar:nth-child(4) { height: 30px; animation-delay: 0.3s; }
+        .waveform-bar:nth-child(5) { height: 50px; animation-delay: 0.4s; }
+        .waveform-bar:nth-child(6) { height: 25px; animation-delay: 0.5s; }
+        .waveform-bar:nth-child(7) { height: 40px; animation-delay: 0.6s; }
+        .waveform-bar:nth-child(8) { height: 15px; animation-delay: 0.7s; }
+        
+        @keyframes waveform {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.3); }
+        }
+        
+        .waveform.playing .waveform-bar {
+            background: var(--rich-black);
+        }
+        
+        .progress-bar {
+            height: 4px;
+            background: var(--light-gray);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--rich-black);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        
+        .queue-item {
+            transition: all 0.3s ease;
+        }
+        
+        .queue-item.processing {
+            background-color: #F0F9FF;
+            border-color: #3B82F6;
+        }
+        
+        .queue-item.completed {
+            background-color: #F0FDF4;
+            border-color: #10B981;
+        }
+        
+        .grain-texture {
+            background-image: 
+                radial-gradient(circle at 1px 1px, rgba(0,0,0,0.15) 1px, transparent 0);
+            background-size: 20px 20px;
+            opacity: 0.3;
+        }
+        
+        .audio-player {
+            background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+        }
+        
+        .play-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--rich-black);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .play-button:hover {
+            transform: scale(1.05);
+            background: var(--charcoal);
+        }
+        
+        .speed-control {
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .voice-preview {
+            background: linear-gradient(45deg, #F3F4F6, #E5E7EB);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-8">
+                    <h1 class="text-2xl font-bold serif-font">Editorial</h1>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="index.html" class="text-gray-600 hover:text-black transition-colors">Reader</a>
+                        <a href="library.html" class="text-gray-600 hover:text-black transition-colors">Library</a>
+                        <a href="#" class="text-black font-medium">Audio</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" placeholder="Search audio files..." 
+                               class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300 w-64">
+                        <svg class="absolute left-3 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="w-8 h-8 bg-gray-300 rounded-full"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-20">
+        <!-- Hero Section -->
+        <section class="relative py-16 px-6 overflow-hidden">
+            <div class="grain-texture absolute inset-0"></div>
+            <div class="max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                    <div class="space-y-6">
+                        <div class="space-y-4">
+                            <h2 class="text-5xl font-bold serif-font leading-tight">
+                                Audio <span class="text-gray-600">Studio</span>
+                            </h2>
+                            <p class="text-xl text-gray-600 leading-relaxed">
+                                Transform any text into professional-quality audio with natural voices, 
+                                customizable settings, and seamless podcast creation.
+                            </p>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <button onclick="startNewConversion()" class="bg-black text-white px-6 py-3 rounded-lg hover:bg-gray-800 transition-colors">
+                                Convert Text to Audio
+                            </button>
+                            <button onclick="showVoiceSettings()" class="border border-gray-300 px-6 py-3 rounded-lg hover:bg-gray-50 transition-colors">
+                                Voice Settings
+                            </button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <div class="audio-player rounded-lg p-8 shadow-lg">
+                            <div class="flex items-center space-x-4 mb-6">
+                                <div class="play-button">
+                                    <svg class="w-6 h-6 ml-1" fill="currentColor" viewBox="0 0 20 20">
+                                        <path d="M8 5v10l8-5-8-5z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-semibold mb-1">Sample Audio Preview</h3>
+                                    <p class="text-sm text-gray-600">Professional voice sample</p>
+                                </div>
+                                <div class="speed-control">
+                                    <span class="text-sm">1.0x</span>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="waveform" id="sample-waveform">
+                                <div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div>
+                                <div class="waveform-bar"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Audio Generation Studio -->
+        <section class="py-16 px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Text Selection -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-8">
+                            <h3 class="text-2xl font-bold serif-font mb-6">Text to Convert</h3>
+                            
+                            <!-- Document Selection -->
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium mb-2">Select Document</label>
+                                <select class="w-full p-3 border border-gray-200 rounded-lg" onchange="loadDocumentText(this.value)">
+                                    <option value="">Choose a document...</option>
+                                    <option value="future-of-reading">The Future of Digital Reading</option>
+                                    <option value="typography-guide">Digital Typography Guide</option>
+                                    <option value="design-principles">Minimalist Design Principles</option>
+                                    <option value="reading-analytics">Q4 Reading Analytics</option>
+                                </select>
+                            </div>
+
+                            <!-- Text Area -->
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium mb-2">Text Content</label>
+                                <textarea id="conversion-text" 
+                                          class="w-full h-64 p-4 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-gray-300"
+                                          placeholder="Paste or type text here to convert to audio..."></textarea>
+                            </div>
+
+                            <!-- Text Statistics -->
+                            <div class="grid grid-cols-3 gap-4 mb-6 p-4 bg-gray-50 rounded-lg">
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold" id="word-count">0</div>
+                                    <div class="text-sm text-gray-600">Words</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold" id="char-count">0</div>
+                                    <div class="text-sm text-gray-600">Characters</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold" id="est-duration">0:00</div>
+                                    <div class="text-sm text-gray-600">Est. Duration</div>
+                                </div>
+                            </div>
+
+                            <!-- Conversion Options -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Speed</label>
+                                    <select class="w-full p-3 border border-gray-200 rounded-lg" id="speed-select">
+                                        <option value="0.75">0.75x (Slower)</option>
+                                        <option value="1.0" selected>1.0x (Normal)</option>
+                                        <option value="1.25">1.25x (Faster)</option>
+                                        <option value="1.5">1.5x (Fast)</option>
+                                        <option value="2.0">2.0x (Very Fast)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Quality</label>
+                                    <select class="w-full p-3 border border-gray-200 rounded-lg" id="quality-select">
+                                        <option value="standard">Standard</option>
+                                        <option value="high" selected>High Quality</option>
+                                        <option value="premium">Premium (HD)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Generate Button -->
+                            <button onclick="generateAudio()" 
+                                    class="w-full bg-black text-white py-3 rounded-lg hover:bg-gray-800 transition-colors font-medium">
+                                Generate Audio
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Voice Selection -->
+                    <div class="space-y-6">
+                        <!-- Voice Options -->
+                        <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-4">Choose Voice</h3>
+                            <div class="space-y-3" id="voice-options">
+                                <div class="voice-card p-4 border border-gray-200 rounded-lg selected" onclick="selectVoice('sarah')">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                            <span class="text-sm font-medium text-blue-600">S</span>
+                                        </div>
+                                        <div class="flex-1">
+                                            <h4 class="font-medium">Sarah</h4>
+                                            <p class="text-sm text-gray-600">Professional, clear</p>
+                                        </div>
+                                        <button onclick="previewVoice('sarah')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="voice-card p-4 border border-gray-200 rounded-lg" onclick="selectVoice('david')">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                            <span class="text-sm font-medium text-green-600">D</span>
+                                        </div>
+                                        <div class="flex-1">
+                                            <h4 class="font-medium">David</h4>
+                                            <p class="text-sm text-gray-600">Warm, authoritative</p>
+                                        </div>
+                                        <button onclick="previewVoice('david')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="voice-card p-4 border border-gray-200 rounded-lg" onclick="selectVoice('emma')">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center">
+                                            <span class="text-sm font-medium text-pink-600">E</span>
+                                        </div>
+                                        <div class="flex-1">
+                                            <h4 class="font-medium">Emma</h4>
+                                            <p class="text-sm text-gray-600">Friendly, engaging</p>
+                                        </div>
+                                        <button onclick="previewVoice('emma')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="voice-card p-4 border border-gray-200 rounded-lg" onclick="selectVoice('james')">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
+                                            <span class="text-sm font-medium text-purple-600">J</span>
+                                        </div>
+                                        <div class="flex-1">
+                                            <h4 class="font-medium">James</h4>
+                                            <p class="text-sm text-gray-600">Deep, narrative</p>
+                                        </div>
+                                        <button onclick="previewVoice('james')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Conversions -->
+                        <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                            <h3 class="text-lg font-semibold mb-4">Recent Conversions</h3>
+                            <div class="space-y-3">
+                                <div class="p-3 border border-gray-200 rounded-lg">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-sm">Typography Guide</h4>
+                                        <span class="text-xs text-gray-500">2 min ago</span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <button onclick="playAudio('typography-guide')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                        <span class="text-xs text-gray-600">15:32 • Sarah</span>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 border border-gray-200 rounded-lg">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-sm">Design Research</h4>
+                                        <span class="text-xs text-gray-500">1 hour ago</span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <button onclick="playAudio('design-research')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                        <span class="text-xs text-gray-600">8:45 • David</span>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 border border-gray-200 rounded-lg">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="font-medium text-sm">Reading Habits</h4>
+                                        <span class="text-xs text-gray-500">Yesterday</span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <button onclick="playAudio('reading-habits')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                        <span class="text-xs text-gray-600">22:18 • Emma</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Processing Queue -->
+        <section class="py-16 px-6 bg-gray-50">
+            <div class="max-w-7xl mx-auto">
+                <h2 class="text-3xl font-bold serif-font mb-8">Processing Queue</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Active Queue -->
+                    <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                        <h3 class="text-lg font-semibold mb-4">Active Conversions</h3>
+                        <div class="space-y-4" id="active-queue">
+                            <div class="queue-item processing p-4 border rounded-lg">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-medium">Digital Reading Future</h4>
+                                    <span class="text-sm text-blue-600">Processing...</span>
+                                </div>
+                                <div class="progress-bar mb-2">
+                                    <div class="progress-fill" style="width: 65%"></div>
+                                </div>
+                                <div class="flex items-center justify-between text-sm text-gray-600">
+                                    <span>Sarah • High Quality</span>
+                                    <span>65% complete</span>
+                                </div>
+                            </div>
+
+                            <div class="queue-item p-4 border border-gray-200 rounded-lg">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-medium">Typography Research</h4>
+                                    <span class="text-sm text-gray-500">Queued</span>
+                                </div>
+                                <div class="progress-bar mb-2">
+                                    <div class="progress-fill" style="width: 0%"></div>
+                                </div>
+                                <div class="flex items-center justify-between text-sm text-gray-600">
+                                    <span>David • Standard</span>
+                                    <span>Waiting</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Completed Conversions -->
+                    <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                        <h3 class="text-lg font-semibold mb-4">Completed</h3>
+                        <div class="space-y-4" id="completed-queue">
+                            <div class="queue-item completed p-4 border rounded-lg">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-medium">Design Principles</h4>
+                                    <span class="text-sm text-green-600">✓ Complete</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <button onclick="playAudio('design-principles')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                        <span class="text-sm text-gray-600">12:34 • Emma</span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <button onclick="downloadAudio('design-principles')" class="text-gray-600 hover:text-gray-800">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                        </button>
+                                        <button onclick="addToPlaylist('design-principles')" class="text-gray-600 hover:text-gray-800">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="queue-item completed p-4 border rounded-lg">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-medium">Reading Analytics</h4>
+                                    <span class="text-sm text-green-600">✓ Complete</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <button onclick="playAudio('reading-analytics')" class="text-blue-600 hover:text-blue-800">
+                                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                                <path d="M8 5v10l8-5-8-5z"></path>
+                                            </svg>
+                                        </button>
+                                        <span class="text-sm text-gray-600">8:45 • James</span>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <button onclick="downloadAudio('reading-analytics')" class="text-gray-600 hover:text-gray-800">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                            </svg>
+                                        </button>
+                                        <button onclick="addToPlaylist('reading-analytics')" class="text-gray-600 hover:text-gray-800">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Audio Library -->
+        <section class="py-16 px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex items-center justify-between mb-8">
+                    <h2 class="text-3xl font-bold serif-font">Audio Library</h2>
+                    <div class="flex items-center space-x-4">
+                        <select class="p-2 border border-gray-200 rounded-lg" onchange="sortAudio(this.value)">
+                            <option value="recent">Recently Added</option>
+                            <option value="title">Title A-Z</option>
+                            <option value="duration">Duration</option>
+                            <option value="voice">Voice</option>
+                        </select>
+                        <button onclick="createPlaylist()" class="bg-black text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-colors">
+                            New Playlist
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Audio Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="audio-grid">
+                    <!-- Audio items would be populated here -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 py-12 px-6">
+        <div class="max-w-7xl mx-auto text-center">
+            <p class="text-gray-600">© 2025 Editorial Reader. Crafted for premium reading experiences.</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>

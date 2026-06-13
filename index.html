@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editorial Reader - Premium Reading Experience</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.12/typed.min.js"></script>
+    <script src="https://unpkg.com/splitting@1.0.6/dist/splitting.js"></script>
+    <link href="https://unpkg.com/splitting@1.0.6/dist/splitting.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-white: #FFFFFF;
+            --rich-black: #1A1A1A;
+            --medium-gray: #6B7280;
+            --light-gray: #F3F4F6;
+            --charcoal: #374151;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--primary-white);
+            color: var(--rich-black);
+            line-height: 1.6;
+        }
+        
+        .serif-font {
+            font-family: 'Crimson Text', serif;
+        }
+        
+        .reading-area {
+            max-width: 65ch;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+        
+        .highlight-yellow { background-color: rgba(254, 240, 138, 0.6); }
+        .highlight-blue { background-color: rgba(147, 197, 253, 0.6); }
+        .highlight-green { background-color: rgba(134, 239, 172, 0.6); }
+        .highlight-pink { background-color: rgba(249, 168, 212, 0.6); }
+        
+        .floating-toolbar {
+            transform: translateY(-100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .floating-toolbar.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s;
+            transform-origin: 50% 50%;
+        }
+        
+        .grain-texture {
+            background-image: 
+                radial-gradient(circle at 1px 1px, rgba(0,0,0,0.15) 1px, transparent 0);
+            background-size: 20px 20px;
+            opacity: 0.3;
+        }
+        
+        .hover-lift {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .typewriter-cursor {
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        .reading-mode-sepia {
+            filter: sepia(0.3) contrast(1.1);
+            background-color: #FDF6E3;
+        }
+        
+        .reading-mode-dark {
+            background-color: #1A1A1A;
+            color: #E5E5E5;
+        }
+        
+        .reading-mode-dark .highlight-yellow { background-color: rgba(254, 240, 138, 0.3); }
+        .reading-mode-dark .highlight-blue { background-color: rgba(147, 197, 253, 0.3); }
+        .reading-mode-dark .highlight-green { background-color: rgba(134, 239, 172, 0.3); }
+        .reading-mode-dark .highlight-pink { background-color: rgba(249, 168, 212, 0.3); }
+    </style>
+</head>
+<body class="bg-white">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-sm border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-8">
+                    <h1 class="text-2xl font-bold serif-font">Editorial</h1>
+                    <div class="hidden md:flex space-x-6">
+                        <a href="#" class="text-gray-600 hover:text-black transition-colors">Reader</a>
+                        <a href="library.html" class="text-gray-600 hover:text-black transition-colors">Library</a>
+                        <a href="audio.html" class="text-gray-600 hover:text-black transition-colors">Audio</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" placeholder="Search documents..." 
+                               class="pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300 w-64">
+                        <svg class="absolute left-3 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="w-8 h-8 bg-gray-300 rounded-full"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="pt-20">
+        <!-- Hero Section -->
+        <section class="relative py-16 px-6 overflow-hidden">
+            <div class="grain-texture absolute inset-0"></div>
+            <div class="max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                    <div class="space-y-6">
+                        <div class="space-y-4">
+                            <h2 class="text-5xl font-bold serif-font leading-tight">
+                                <span id="typed-text"></span>
+                                <span class="typewriter-cursor">|</span>
+                            </h2>
+                            <p class="text-xl text-gray-600 leading-relaxed">
+                                Transform your reading experience with premium typography, intelligent highlighting, 
+                                and seamless audio conversion. Like reading a digital newspaper, but better.
+                            </p>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <button onclick="openDocument()" class="bg-black text-white px-6 py-3 rounded-lg hover:bg-gray-800 transition-colors">
+                                Start Reading
+                            </button>
+                            <button onclick="showReadingStats()" class="border border-gray-300 px-6 py-3 rounded-lg hover:bg-gray-50 transition-colors">
+                                View Progress
+                            </button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <img src="resources/hero-reading-workspace.png" alt="Reading Workspace" 
+                             class="w-full h-80 object-cover rounded-lg shadow-lg hover-lift">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Reading Interface -->
+        <section class="py-16 px-6">
+            <div class="max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                    <!-- Reading Controls -->
+                    <div class="lg:col-span-1">
+                        <div class="sticky top-28 space-y-6">
+                            <!-- Progress Ring -->
+                            <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                                <h3 class="text-lg font-semibold mb-4">Reading Progress</h3>
+                                <div class="flex items-center justify-center">
+                                    <div class="relative w-24 h-24">
+                                        <svg class="progress-ring w-24 h-24" viewBox="0 0 120 120">
+                                            <circle cx="60" cy="60" r="54" fill="none" stroke="#f3f4f6" stroke-width="8"/>
+                                            <circle cx="60" cy="60" r="54" fill="none" stroke="#1a1a1a" stroke-width="8"
+                                                    stroke-dasharray="339.292" stroke-dashoffset="203.575" 
+                                                    class="progress-ring-circle"/>
+                                        </svg>
+                                        <div class="absolute inset-0 flex items-center justify-center">
+                                            <span class="text-2xl font-bold">40%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="text-sm text-gray-600 text-center mt-2">Chapter 2 of 5</p>
+                            </div>
+
+                            <!-- Typography Controls -->
+                            <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                                <h3 class="text-lg font-semibold mb-4">Reading Settings</h3>
+                                <div class="space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Font Size</label>
+                                        <input type="range" min="14" max="24" value="16" 
+                                               class="w-full" onchange="adjustFontSize(this.value)">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Line Height</label>
+                                        <input type="range" min="1.4" max="2.0" step="0.1" value="1.6" 
+                                               class="w-full" onchange="adjustLineHeight(this.value)">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-2">Reading Mode</label>
+                                        <select class="w-full p-2 border border-gray-200 rounded" onchange="changeReadingMode(this.value)">
+                                            <option value="light">Light</option>
+                                            <option value="sepia">Sepia</option>
+                                            <option value="dark">Dark</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Quick Actions -->
+                            <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                                <h3 class="text-lg font-semibold mb-4">Quick Actions</h3>
+                                <div class="space-y-2">
+                                    <button onclick="toggleBookmarks()" class="w-full text-left p-2 hover:bg-gray-50 rounded">
+                                        📖 Bookmarks
+                                    </button>
+                                    <button onclick="exportHighlights()" class="w-full text-left p-2 hover:bg-gray-50 rounded">
+                                        📋 Export Notes
+                                    </button>
+                                    <button onclick="addToAudioQueue()" class="w-full text-left p-2 hover:bg-gray-50 rounded">
+                                        🎧 Convert to Audio
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Document Content -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="p-8 reading-area" id="document-content">
+                                <header class="mb-8">
+                                    <h1 class="text-4xl font-bold serif-font mb-4">The Future of Digital Reading</h1>
+                                    <div class="flex items-center text-gray-600 text-sm space-x-4">
+                                        <span>By Sarah Mitchell</span>
+                                        <span>•</span>
+                                        <span>December 15, 2025</span>
+                                        <span>•</span>
+                                        <span>12 min read</span>
+                                    </div>
+                                </header>
+
+                                <article class="prose prose-lg max-w-none" id="reading-text">
+                                    <p class="text-xl leading-relaxed mb-6 text-gray-700">
+                                        In an era where digital consumption has become the norm, the art of reading has undergone 
+                                        a profound transformation. The traditional boundaries between print and digital media 
+                                        have blurred, creating new opportunities for immersive reading experiences that combine 
+                                        the tactile pleasure of books with the convenience of technology.
+                                    </p>
+
+                                    <p class="mb-6">
+                                        The emergence of premium reading applications represents a significant shift in how we 
+                                        approach digital literature. These platforms prioritize typography, whitespace, and 
+                                        user experience in ways that honor the centuries-old traditions of print design while 
+                                        embracing the possibilities of digital interaction.
+                                    </p>
+
+                                    <h2 class="text-2xl font-bold serif-font mt-8 mb-4">The Typography Revolution</h2>
+                                    
+                                    <p class="mb-6">
+                                        Modern reading applications have rediscovered the importance of exceptional typography. 
+                                        The careful selection of typefaces, the precise adjustment of line heights, and the 
+                                        generous use of whitespace create an environment that feels more like reading a 
+                                        beautifully designed book than staring at a screen.
+                                    </p>
+
+                                    <p class="mb-6">
+                                        This attention to typographic detail isn't merely aesthetic—it directly impacts 
+                                        comprehension and retention. Studies have shown that well-designed reading interfaces 
+                                        can improve reading speed by up to 25% and increase information retention by nearly 
+                                        the same margin.
+                                    </p>
+
+                                    <h2 class="text-2xl font-bold serif-font mt-8 mb-4">Interactive Reading Features</h2>
+                                    
+                                    <p class="mb-6">
+                                        Beyond beautiful typography, premium reading applications offer sophisticated tools 
+                                        for active reading. Intelligent highlighting systems allow readers to mark important 
+                                        passages in multiple colors, add contextual notes, and create structured summaries 
+                                        that can be exported for further study.
+                                    </p>
+
+                                    <p class="mb-6">
+                                        The integration of audio capabilities represents another frontier in digital reading. 
+                                        Advanced text-to-speech technology can transform any document into a professionally 
+                                        narrated audiobook, complete with natural voices and adjustable playback speeds. This 
+                                        multimodal approach accommodates different learning styles and situations.
+                                    </p>
+
+                                    <h2 class="text-2xl font-bold serif-font mt-8 mb-4">The Future Landscape</h2>
+                                    
+                                    <p class="mb-6">
+                                        As artificial intelligence continues to evolve, we can expect even more sophisticated 
+                                        reading experiences. Personalized typography that adapts to individual reading patterns, 
+                                        intelligent content recommendations based on highlighting behavior, and collaborative 
+                                        reading features that connect readers in real-time are just a few of the innovations 
+                                        on the horizon.
+                                    </p>
+
+                                    <p class="mb-6">
+                                        The future of digital reading isn't just about replicating the print experience—it's 
+                                        about enhancing it in ways that leverage the unique capabilities of digital platforms 
+                                        while respecting the fundamental principles that make reading such a powerful and 
+                                        enduring human activity.
+                                    </p>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Highlights & Notes -->
+                    <div class="lg:col-span-1">
+                        <div class="sticky top-28 space-y-6">
+                            <!-- Highlight Tools -->
+                            <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                                <h3 class="text-lg font-semibold mb-4">Highlight Tools</h3>
+                                <div class="grid grid-cols-2 gap-2 mb-4">
+                                    <button onclick="setHighlightColor('yellow')" class="p-3 rounded border-2 border-yellow-200 bg-yellow-100 hover:bg-yellow-200 transition-colors">
+                                        <div class="w-full h-4 bg-yellow-300 rounded"></div>
+                                    </button>
+                                    <button onclick="setHighlightColor('blue')" class="p-3 rounded border-2 border-blue-200 bg-blue-100 hover:bg-blue-200 transition-colors">
+                                        <div class="w-full h-4 bg-blue-300 rounded"></div>
+                                    </button>
+                                    <button onclick="setHighlightColor('green')" class="p-3 rounded border-2 border-green-200 bg-green-100 hover:bg-green-200 transition-colors">
+                                        <div class="w-full h-4 bg-green-300 rounded"></div>
+                                    </button>
+                                    <button onclick="setHighlightColor('pink')" class="p-3 rounded border-2 border-pink-200 bg-pink-100 hover:bg-pink-200 transition-colors">
+                                        <div class="w-full h-4 bg-pink-300 rounded"></div>
+                                    </button>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-4">Select text to highlight</p>
+                            </div>
+
+                            <!-- Recent Highlights -->
+                            <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                                <h3 class="text-lg font-semibold mb-4">Recent Highlights</h3>
+                                <div class="space-y-3" id="highlights-list">
+                                    <div class="p-3 bg-yellow-50 rounded border-l-4 border-yellow-300">
+                                        <p class="text-sm text-gray-700">"The careful selection of typefaces..."</p>
+                                        <span class="text-xs text-gray-500">2 min ago</span>
+                                    </div>
+                                    <div class="p-3 bg-blue-50 rounded border-l-4 border-blue-300">
+                                        <p class="text-sm text-gray-700">"Studies have shown that well-designed..."</p>
+                                        <span class="text-xs text-gray-500">5 min ago</span>
+                                    </div>
+                                    <div class="p-3 bg-green-50 rounded border-l-4 border-green-300">
+                                        <p class="text-sm text-gray-700">"Personalized typography that adapts..."</p>
+                                        <span class="text-xs text-gray-500">8 min ago</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Reading Stats -->
+                            <div class="bg-white rounded-lg p-6 shadow-sm border border-gray-100">
+                                <h3 class="text-lg font-semibold mb-4">Today's Stats</h3>
+                                <div class="space-y-3">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Time Read</span>
+                                        <span class="font-medium">47 min</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Words Read</span>
+                                        <span class="font-medium">2,847</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Highlights</span>
+                                        <span class="font-medium">12</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Reading Speed</span>
+                                        <span class="font-medium">285 WPM</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Floating Toolbar -->
+    <div id="floating-toolbar" class="floating-toolbar fixed top-32 left-1/2 transform -translate-x-1/2 bg-white rounded-lg shadow-lg border border-gray-200 p-2 z-40">
+        <div class="flex items-center space-x-1">
+            <button onclick="highlightText('yellow')" class="p-2 hover:bg-gray-100 rounded">
+                <div class="w-6 h-6 bg-yellow-300 rounded"></div>
+            </button>
+            <button onclick="highlightText('blue')" class="p-2 hover:bg-gray-100 rounded">
+                <div class="w-6 h-6 bg-blue-300 rounded"></div>
+            </button>
+            <button onclick="highlightText('green')" class="p-2 hover:bg-gray-100 rounded">
+                <div class="w-6 h-6 bg-green-300 rounded"></div>
+            </button>
+            <button onclick="highlightText('pink')" class="p-2 hover:bg-gray-100 rounded">
+                <div class="w-6 h-6 bg-pink-300 rounded"></div>
+            </button>
+            <div class="w-px h-6 bg-gray-300 mx-1"></div>
+            <button onclick="addNote()" class="p-2 hover:bg-gray-100 rounded">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                </svg>
+            </button>
+            <button onclick="bookmarkSelection()" class="p-2 hover:bg-gray-100 rounded">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 py-12 px-6 mt-16">
+        <div class="max-w-7xl mx-auto text-center">
+            <p class="text-gray-600">© 2025 Editorial Reader. Crafted for premium reading experiences.</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>
